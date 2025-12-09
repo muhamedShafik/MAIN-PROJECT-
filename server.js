@@ -2,6 +2,8 @@ const express = require('express');
 const path = require('path');
 const session = require('express-session');
 const cors = require('cors');
+const { MongoStore } = require('connect-mongo');
+const cookieParser = require('cookie-parser');
 
 const connectDB = require('./config/db');
 require('dotenv').config();
@@ -13,13 +15,21 @@ app.use(cors());
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+
 app.use(session({
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
+  store: new MongoStore({
+    mongoUrl: 'mongodb://localhost:27017/APM',
+    collectionName: 'sessions',
+    ttl: 24 * 60 * 60
+  }),
   cookie: {
     httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000
+    maxAge: 24 * 60 * 60 * 1000,
+    secure: false 
   }
 }));
 

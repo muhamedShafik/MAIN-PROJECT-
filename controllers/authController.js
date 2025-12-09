@@ -2,10 +2,12 @@
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
 const User = require("../models/user");
+const RefreshToken = require("../models/refreshToken");
 const generateOtp = require('../services/otpServices');
 const twilio = require("twilio")
 
 const ADMIN_PHONE = process.env.ADMIN_PHONE;
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
 
 
 const resendOtp = async (req, res) => {
@@ -45,7 +47,6 @@ const resendOtp = async (req, res) => {
 
     console.log('Resent OTP SMS ID:', message.sid);
 
-    // stay on verify page
     res.redirect('/auth/verify-otp');
   } catch (error) {
     console.error('resendOtp error:', error);
@@ -157,21 +158,34 @@ const postVerifyOtp = async (req, res) => {
             return res.status(400).send('Invalid OTP');
         }
 
-        // 1) Get user
         const user = await User.findById(req.session.loginUserId);
         if (!user) return res.status(404).send('User not found');
 
-        // 2) Create JWT
-        const token = jwt.sign(
+        const accessToken = jwt.sign(
             { id: user._id, role: user.role, phone: user.phone },
             process.env.JWT_SECRET,
-            { expiresIn: '23h' }
+            { expiresIn: '1h' }
         );
+
+        const refreshToken = jwt.sign(
+            { id: user._id, type: 'refresh' },
+            JWT_REFRESH_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 7);
+
+        await RefreshToken.create({
+            token: refreshToken,
+            userId: user._id,
+            expiresAt: expiresAt
+        });
        
 
 
-        // 3) Save in session
-        req.session.token = token;
+        req.session.token = accessToken;
+        req.session.refreshToken = refreshToken;
         req.session.role = user.role;
 
         // 4) Clear OTP from session
@@ -179,7 +193,6 @@ const postVerifyOtp = async (req, res) => {
         // delete req.session.otpExpires;
         // delete req.session.loginUserId;
 
-        // 5) Redirect based on role
         req.session.save(()=>{
         if (user.role === 'admin') {
             return res.redirect('/admin/dashboard');
@@ -200,4 +213,79 @@ const postVerifyOtp = async (req, res) => {
 
 
 
-module.exports = { postSendOtp, postVerifyOtp,resendOtp }
+const refreshToken = async (req, res) => {
+    try {
+        const { refreshToken: token } = req.body;
+
+        if (!token) {
+            return res.status(400).json({ error: 'Refresh token is required' });
+        }
+
+        let decoded;
+        try {
+            decoded = jwt.verify(token, JWT_REFRESH_SECRET);
+        } catch (err) {
+            return res.status(401).json({ error: 'Invalid or expired refresh token' });
+        }
+
+        const storedToken = await RefreshToken.findOne({ token });
+        if (!storedToken) {
+            return res.status(401).json({ error: 'Refresh token not found' });
+        }
+
+        if (new Date() > storedToken.expiresAt) {
+            await RefreshToken.deleteOne({ token });
+            return res.status(401).json({ error: 'Refresh token expired' });
+        }
+
+        const user = await User.findById(decoded.id);
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const newAccessToken = jwt.sign(
+            { id: user._id, role: user.role, phone: user.phone },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        if (req.session) {
+            req.session.token = newAccessToken;
+        }
+
+        return res.json({
+            accessToken: newAccessToken,
+            refreshToken: token 
+        });
+
+    } catch (err) {
+        console.error('Refresh token error:', err);
+        return res.status(500).json({ error: 'Error refreshing token' });
+    }
+};
+
+// Logout - invalidate refresh token
+const logout = async (req, res) => {
+    try {
+        const refreshToken = req.body.refreshToken || req.session?.refreshToken;
+
+        if (refreshToken) {
+            // Delete refresh token from database
+            await RefreshToken.deleteOne({ token: refreshToken });
+        }
+
+        // Destroy session
+        req.session.destroy((err) => {
+            if (err) {
+                console.error('Session destroy error:', err);
+                return res.status(500).json({ error: 'Error logging out' });
+            }
+            res.json({ message: 'Logged out successfully' });
+        });
+    } catch (err) {
+        console.error('Logout error:', err);
+        res.status(500).json({ error: 'Error logging out' });
+    }
+};
+
+module.exports = { postSendOtp, postVerifyOtp, resendOtp, refreshToken, logout }
