@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>APM Login</title>
+  <style>
+    /* your styles here (same as before) */
+  </style>
+</head>
+<body>
+  <div class="login-wrapper">
+    <h1 class="logo">🍅</h1>
+    <div class="app-name">Tomato Box</div>
+
+    <form id="otpForm" class="otp-section" method="post" action="/auth/verify-otp">
+      <p class="subtitle">Enter the OTP sent to your number</p>
+
+      <div class="otp-inputs">
+        <input type="text" name="d1" maxlength="1" required />
+        <input type="text" name="d2" maxlength="1" required />
+        <input type="text" name="d3" maxlength="1" required />
+        <input type="text" name="d4" maxlength="1" required />
+        <input type="text" name="d5" maxlength="1" required />
+        <input type="text" name="d6" maxlength="1" required />
+      </div>
+
+      <button type="submit" class="btn-primary">Verify OTP</button>
+
+      <p class="helper">OTP valid for 2 minutes</p>
+
+      <a href="/auth/resend-otp" class="link">Resend OTP</a>
+    </form>
+  </div>
+
+  <style>
+  :root {
+    --bg-color: #020617;
+    --card-bg: #020617;
+    --accent: #0f274d;
+    --accent-soft: rgba(14, 41, 84, 0.45);
+    --text-main: #e5e7eb;
+    --text-muted: #9ca3af;
+    --border-color: rgba(148, 163, 184, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .login-wrapper {
+    width: 360px;
+    padding: 32px 36px 28px;
+    border-radius: 18px;
+    background: var(--card-bg);
+    border: 1px solid rgba(51, 65, 85, 0.9);
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.9);
+    animation: cardFadeIn 0.7s ease-out;
+  }
+
+  @keyframes cardFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .subtitle {
+    margin: 0 0 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .btn-primary {
+    width: 100%;
+    margin-top: 18px;
+    padding: 11px 12px;
+    border-radius: 999px;
+    border: none;
+    background: #0b1e3d;
+    color: white;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    box-shadow: 0 14px 26px rgba(15, 23, 42, 0.9);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  }
+
+  .btn-primary:hover {
+    background: #112b55;
+    transform: translateY(-1px);
+    box-shadow: 0 18px 34px rgba(15, 23, 42, 0.95);
+  }
+
+  .helper {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .link {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #2563eb;
+    cursor: pointer;
+    display: inline-block;
+  }
+
+  .otp-section {
+    margin-top: 4px;
+  }
+
+  .otp-inputs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 14px 0 10px;
+  }
+
+  .otp-inputs input {
+    width: 44px;
+    height: 48px;
+    text-align: center;
+    font-size: 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: #020617;
+    color: var(--text-main);
+    outline: none;
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      transform 0.12s ease;
+  }
+
+  .otp-inputs input:focus {
+    border-color: var(--accent);
+    box-shadow:
+      0 0 0 1px var(--accent-soft),
+      0 0 14px rgba(15, 118, 185, 0.6);
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 480px) {
+    .login-wrapper {
+      width: 92%;
+      padding: 24px 20px 22px;
+    }
+  }
+</style>
+
+
+  <script>
+    const inputs = document.querySelectorAll(".otp-inputs input");
+
+    inputs.forEach((input, index) => {
+      input.addEventListener("input", () => {
+        if (input.value.length === 1 && index < inputs.length - 1) {
+          inputs[index + 1].focus();
+        }
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && input.value === "" && index > 0) {
+          inputs[index - 1].focus();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
