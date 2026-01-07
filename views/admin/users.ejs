@@ -4,6 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <title>TomatoBox Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 </head>
 
 <body class="tb-body">
@@ -11,7 +13,7 @@
 
     <!-- Sidebar -->
     <aside class="tb-sidebar">
-      <div class="tb-logo">TomatoBox</div>
+      <div class="tb-logo" style="font-size: 22px;">TomatoBox</div>
       <nav class="tb-nav">
         <a href="/admin/dashboard" class="tb-nav-item">Dashboard</a>
         <a href="/admin/orders" class="tb-nav-item">Orders</a>
@@ -30,28 +32,29 @@
           <h1>Users</h1>
         </div>
 
-        <div class="tb-topbar-user">
+        <div class="tb-topbar-user" style="margin-right: 17px;">
           <div class="tb-user-menu">
             <div class="tb-user-avatar">
               <span>
-                <%= (user?.name ? user.name[0] : "A" ).toUpperCase() %>
+                <%= (user && user.name ? user.name[0] : 'A' ).toUpperCase() %>
               </span>
             </div>
             <div class="tb-user-text">
               <p class="tb-user-name">
-                <%= user?.name || "Arun Kumar" %>
+                <%= user && user.name ? user.name : 'Arun Kumar' %>
               </p>
               <p class="tb-user-role">
-                <%= user?.role || "Admin" %>
+                <%= user && user.role ? user.role : 'Admin' %>
               </p>
             </div>
-            <button class="tb-user-caret">▾</button>
+            <button class="tb-user-caret" type="button">▾</button>
 
             <div class="tb-user-dropdown">
-              <a href="/admin/profile">Profile</a>
-              <form action="/auth/logout" method="post">
-                <button type="submit">Logout</button>
-              </form>
+
+              <a href="/admin/logout" style="color:#e5e7eb; display:block; padding:8px 14px;text-decoration: none;">
+                Logout
+              </a>
+
             </div>
           </div>
         </div>
@@ -71,26 +74,30 @@
             <button class="tb-btn-danger">Add User</button>
           </div>
 
-          <!-- Search -->
-          <div class="tb-users-controls">
+          <form method="GET" action="/admin/users" class="tb-users-controls" id="" search>
+
+            <!-- SEARCH -->
             <div class="tb-search-wrapper">
               <span class="tb-search-icon">🔍</span>
-              <input type="text" class="tb-input tb-search-input" placeholder="Search by name or phone" />
+              <input type="text" name="search" value="<%= search %>" class="tb-input tb-search-input"
+                placeholder="Search by name or phone" />
             </div>
-
-            <div class="tb-users-filters" style="margin-left: 40px;">
-              <!-- <button class="tb-filter-btn">All Roles ▾</button> -->
-              <!-- <button class="tb-filter-btn">Roles▾</button> -->
-              <!-- <div class="tb-users-filters" style="margin-left: 40px;">
-  <select id="roleFilter" class="tb-input" style="width:140px;">
-    <option value="all">All Roles</option>
-    <option value="shop">Shop</option>
-    <option value="salesman">Salesman</option>
-  </select>
-</div> -->
-
+            <div>
+              <select name="role" class="tb-input" style="width:160px">
+                <option value="">All Roles</option>
+                <option value="shop" <%=role==="shop" ? "selected" : "" %>>Shop</option>
+                <option value="salesman" <%=role==="salesman" ? "selected" : "" %>>
+                  Salesman
+                </option>
+              </select>
             </div>
-          </div>
+            <!-- ROLE FILTER -->
+
+
+            <button class="tb-btn-danger">Apply</button>
+          </form>
+
+
 
           <!-- USERS TABLE -->
           <div class="tb-card tb-card--table">
@@ -139,13 +146,28 @@
                       </span>
                     </td>
 
-                    <td class="tb-text-right">₹<%= u.balance %>
-                    </td>
+                    <td class="tb-text-right">
+  <% if (u.balance < 0) { %>
+    <span class="tb-balance tb-balance--credit">
+      +₹<%= Math.abs(u.balance) %>
+    </span>
+  <% } else if (u.balance > 0) { %>
+    <span class="tb-balance tb-balance--due">
+      ₹<%= u.balance %>
+    </span>
+  <% } else { %>
+    <span class="tb-balance tb-balance--zero">
+      ₹0
+    </span>
+  <% } %>
+</td>
+
 
                     <td class="tb-text-right">
-                      <button class="tb-btn-outline view-details-btn" data-id="<%= u.originalId %>">
+                      <a href="/admin/users/<%= u.originalId %>" class="tb-btn-outline text-decoration-none text-reset">
                         View details
-                      </button>
+                      </a>
+
                     </td>
 
                   </tr>
@@ -154,6 +176,33 @@
 
             </table>
           </div>
+          <div class="tb-pagination" style="margin-top:16px;display:flex;justify-content:space-between">
+
+            <div>
+              Page <strong>
+                <%= page %>
+              </strong> of <strong>
+                <%= totalPages %>
+              </strong>
+            </div>
+
+            <div style="display:flex;gap:8px">
+
+              <% if (page> 1) { %>
+                <a class="tb-btn-outline" href="?page=<%= page - 1 %>&search=<%= search %>&role=<%= role %>">
+                  Previous
+                </a>
+                <% } %>
+
+                  <% if (page < totalPages) { %>
+                    <a class="tb-btn-outline" href="?page=<%= page + 1 %>&search=<%= search %>&role=<%= role %>">
+                      Next
+                    </a>
+                    <% } %>
+
+            </div>
+          </div>
+
         </section>
 
         <footer class="tb-footer">
@@ -200,99 +249,114 @@
       });
 
     });
-// user details modal
+    
+    // sweet alert
 
-document.addEventListener("click", async (e) => {
-  if (!e.target.classList.contains("view-details-btn")) return;
+   
+document.addEventListener("DOMContentLoaded", () => {
+  const modal = document.getElementById("addUserModal");
+  const form = modal.querySelector("form");
+  const phoneInput = document.getElementById("phoneInput");
 
-  const id = e.target.dataset.id;
+  // Allow only digits while typing
+  phoneInput.addEventListener("input", () => {
+    phoneInput.value = phoneInput.value.replace(/\D/g, "");
+  });
 
-  const res = await fetch(`/admin/users/${id}/details`);
-  const data = await res.json();
+  form.addEventListener("submit", (e) => {
+    const phone = phoneInput.value.trim();
 
+    if (!/^\d{10}$/.test(phone)) {
+      e.preventDefault();
 
-  document.getElementById("detailsName").innerText = data.name;
-  document.getElementById("detailsPhone").innerText = "Phone: " + data.phone;
-  document.getElementById("detailsLocation").innerText = "Location: " + data.location;
+      Toast.fire({
+        icon: "error",
+        title: "Phone number must be exactly 10 digits"
+      });
 
-  document.getElementById("summaryTotalBoxes").innerText = data.totalBoxes;
-  document.getElementById("summaryTotalAmount").innerText = "₹" + data.totalAmount;
-  document.getElementById("summaryTotalPaid").innerText = "₹" + data.totalPaid;
-  document.getElementById("summaryBalance").innerText = "₹" + data.balance;
-
-  // Show modal
-  document.getElementById("detailsModal").classList.remove("hidden");
+      phoneInput.focus();
+      return false;
+    }
+  });
 });
 
-// CLOSE MODAL
-document.addEventListener("click", (e) => {
-  if (e.target.classList.contains("tb-modal-close")) {
-    document.getElementById("detailsModal").classList.add("hidden");
+
+
+const Toast = Swal.mixin({
+  toast: true,
+  position: "bottom-end",
+  showConfirmButton: false,
+  timer: 2600,
+  timerProgressBar: true,
+  background: "#020617",     // solid dark
+  color: "#e5e7eb",
+  iconColor: "#22c55e",      // green
+  customClass: {
+    popup: "tb-toast"
+  },
+  didOpen: (toast) => {
+    toast.onmouseenter = Swal.stopTimer;
+    toast.onmouseleave = Swal.resumeTimer;
   }
 });
 
+const params = new URLSearchParams(window.location.search);
 
-    // search bar
+if (params.get("success")) {
+  Toast.fire({
+    icon: "success",
+    title: params.get("success")
+  });
+}
+
+if (params.get("error")) {
+  Toast.fire({
+    icon: "error",
+    title: params.get("error")
+  });
+}
+
+// remove params after showing
+if (params.get("success") || params.get("error")) {
+  const url = new URL(window.location);
+  url.searchParams.delete("success");
+  url.searchParams.delete("error");
+  window.history.replaceState({}, document.title, url.pathname);
+}
 
 
-   document.addEventListener("DOMContentLoaded", () => {
-  const searchInput = document.querySelector(".tb-search-input");
-  const tableBody = document.querySelector(".tb-table tbody");
 
-  async function loadUsers() {
-    const query = searchInput.value.trim();
-    const role = "shop"; // ONLY SHOP USERS
+    if (params.get("error")) {
+      showAlert("error", "Error", params.get("error"));
+    }
 
-    const res = await fetch(`/admin/users/search?q=${query}&role=${role}`);
-    const users = await res.json();
-
-    tableBody.innerHTML = "";
-
-    users.forEach(u => {
-      tableBody.innerHTML += `
-        <tr>
-          <td>
-            <div class="tb-user-cell">
-              <div class="tb-avatar tb-avatar--gray">
-                <span>${u.name.substring(0, 2).toUpperCase()}</span>
-              </div>
-              <div>
-                <div class="tb-user-main">${u.name}</div>
-                <div class="tb-user-meta">ID: ${u._id.slice(-6)}</div>
-              </div>
-            </div>
-          </td>
-
-          <td>${u.phone}</td>
-          <td>${u.location || ""}</td>
-
-          <td>
-            <span class="tb-pill tb-pill--green">${u.role}</span>
-          </td>
-
-          <td class="tb-text-right">₹${u.balance || 0}</td>
-
-          <td class="tb-text-right">
-           <button class="tb-btn-outline view-details-btn" data-id="${u._id}">
-  View details
-</button>
-
-          </td>
-        </tr>
-      `;
-    });
-  }
-
-  searchInput.addEventListener("keyup", loadUsers);
-
-  
-  loadUsers();
-});
+    if (params.get("success")) {
+      showAlert("success", "Success", params.get("success"));
+    }
 
 
   </script>
 
   <style>
+    /* sweet alert */
+    .dark-swal-popup {
+      background: rgba(0, 0, 0, 0.6) !important;
+      color: #fff !important;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .dark-swal-title {
+      color: #fff !important;
+      font-size: 16px;
+    }
+
+    .dark-swal-text {
+      color: #e5e7eb !important;
+    }
+
+
+
     /* -------- Base layout / theme (same as your dark theme) -------- */
     .tb-body {
       margin: 0;
@@ -468,6 +532,14 @@ document.addEventListener("click", (e) => {
       margin-bottom: 28px;
     }
 
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      caret-color: transparent;
+    }
+
     .tb-section h2 {
       margin: 0 0 6px;
       font-size: 16px;
@@ -531,6 +603,7 @@ document.addEventListener("click", (e) => {
       display: block;
       font-size: 12px;
       color: #9ca3af;
+
       margin-bottom: 4px;
     }
 
@@ -543,17 +616,23 @@ document.addEventListener("click", (e) => {
       color: #e5e7eb;
       font-size: 13px;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      /* transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; */
     }
 
-    .tb-input::placeholder {
-      color: #6b7280;
+    /* Chrome / Edge / Safari */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+      -webkit-text-fill-color: #ffffff !important;
+      /* white text */
+      -webkit-box-shadow: 0 0 0px 1000px #020617 inset !important;
+      /* dark bg */
+      transition: background-color 5000s ease-in-out 0s;
+      caret-color: #ffffff;
     }
 
-    .tb-input:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
-    }
 
     .tb-btn-danger {
       padding: 8px 14px;
@@ -578,6 +657,23 @@ document.addEventListener("click", (e) => {
       transform: translateY(1px);
       box-shadow: 0 10px 20px rgba(127, 29, 29, 1);
     }
+/* Balance colors */
+.tb-balance {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.tb-balance--credit {
+  color: #22c55e; /* green */
+}
+
+.tb-balance--due {
+  color: #ef4444; /* red */
+}
+
+.tb-balance--zero {
+  color: #9ca3af; /* gray */
+}
 
     .tb-btn-outline {
       padding: 6px 12px;
@@ -619,7 +715,8 @@ document.addEventListener("click", (e) => {
     }
 
     .tb-search-wrapper {
-      flex: 1;
+      display: flex;
+      width: 100%;
       position: relative;
     }
 
@@ -660,7 +757,11 @@ document.addEventListener("click", (e) => {
       background: #111827;
       border-color: #374151;
     }
-
+.tb-toast {
+  border-radius: 10px !important;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.7) !important;
+  font-size: 13px !important;
+}
     .tb-filter-caret {
       font-size: 10px;
       color: #9ca3af;
@@ -671,6 +772,15 @@ document.addEventListener("click", (e) => {
       align-items: center;
       gap: 10px;
     }
+
+    #search {
+      margin-bottom: 14px;
+    }
+.tb-btn-outline,
+.tb-btn-outline:hover,
+.tb-btn-outline:focus {
+  text-decoration: none !important;
+}
 
     .tb-avatar {
       width: 32px;
@@ -792,7 +902,6 @@ document.addEventListener("click", (e) => {
     .hidden {
       display: none;
     }
-    
   </style>
   <!-- Add User Modal -->
   <div id="addUserModal" class="tb-modal hidden">
@@ -805,22 +914,35 @@ document.addEventListener("click", (e) => {
       <form action="/admin/users/add" method="POST">
 
         <label class="tb-label" ">User Name</label>
-        <input type="text" name="name" class="tb-input" style="padding-left:10px" required>
+        <input type=" text" name="name" class="tb-input" style="padding-left:10px" required>
 
-        <label class="tb-label">Phone</label>
-        <input type="text" name="phone" class="tb-input"style="padding-left:10px"  required>
+         <label class="tb-label">Phone</label>
+<input
+  type="text"
+  name="phone"
+  id="phoneInput"
+  class="tb-input"
+  style="padding-left:10px"
+  maxlength="10"
+  inputmode="numeric"
+  pattern="[0-9]*"
+  placeholder="10-digit mobile number"
+  required
+>
 
-        <label class="tb-label">Area / Location</label>
-        <input type="text" name="location" class="tb-input" style="padding-left:10px">
+          <label class="tb-label">Area / Location</label>
+          <input type="text" name="location" class="tb-input" style="padding-left:10px">
 
-        <label class="tb-label">Role</label>
-        <select name="role" class="tb-input" style="width: 362px;" required>
-          <option value="">Select role</option>
-          <option value="shop">Shop</option>
-          <option value="salesman">Salesman</option>
-        </select>
+          <label class="tb-label">Role</label>
+          <select name="role" class="tb-input" style="width: 362px;" required>
+            <option value="">Select role</option>
+            <option value="shop">Shop</option>
+            <option value="salesman">Salesman</option>
+          </select>
 
-        <button class="tb-btn-primary" style="margin-top:15px; color:white; border-radius:6px ; padding:6px 12px;  background:#4f46e5; border:none; ">Save User</button>
+          <button class="tb-btn-primary"
+            style="margin-top:15px; color:white; border-radius:6px ; padding:6px 12px;  background:#4f46e5; border:none; ">Save
+            User</button>
       </form>
 
     </div>
@@ -828,43 +950,7 @@ document.addEventListener("click", (e) => {
 
   <!-- user detail modal -->
 
-<!-- User Details Modal -->
-<div id="detailsModal" class="tb-modal hidden">
-  <div class="tb-modal-box" style="width: 750px;">
 
-    <button class="tb-modal-close">×</button>
-
-    <h2 id="detailsName">Shop Name</h2>
-    <p id="detailsPhone" class="tb-user-meta"></p>
-    <p id="detailsLocation" class="tb-user-meta"></p>
-
-    <hr style="border-color:#1f2937; margin:15px 0;">
-
-    <!-- Summary Section -->
-    <div class="summary-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
-      <div class="summary-card tb-card">
-        <p>Total Boxes</p>
-        <h3 id="summaryTotalBoxes">0</h3>
-      </div>
-
-      <div class="summary-card tb-card">
-        <p>Total Amount</p>
-        <h3 id="summaryTotalAmount">₹0</h3>
-      </div>
-
-      <div class="summary-card tb-card">
-        <p>Total Paid</p>
-        <h3 id="summaryTotalPaid">₹0</h3>
-      </div>
-
-      <div class="summary-card tb-card">
-        <p>Balance</p>
-        <h3 id="summaryBalance">₹0</h3>
-      </div>
-    </div>
-
-  </div>
-</div>
 
 
 </body>

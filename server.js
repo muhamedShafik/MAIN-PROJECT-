@@ -43,18 +43,32 @@ app.set('views', path.join(__dirname, 'views'));
 const authRoutes = require('./routes/authRoutes');
 app.use('/auth', authRoutes);
 app.use('/admin', require('./routes/admin/adminRoutes'));
-app.use('/sales', require('./routes/salesRoutes'));
-app.use('/shop', require('./routes/shopsRoutes'));
+app.use('/sales', require('./routes/salesman/salesRoutes.js'));
+app.use('/shop', require('./routes/shops/shopRoutes.js'));
 
 
+const paymentRoutes = require("./routes/paymentRoutes");
+app.use("/payment", paymentRoutes);
+
+app.use((req, res, next) => {
+  res.locals.razorpayKey = process.env.RAZORPAY_KEY_ID;
+  next();
+});
+require("dotenv").config();
 
 
-// optional default:
 app.get('/', (req, res) => {
   res.redirect('auth/login');
 });
 
 
+app.use((req, res, next) => {
+  res.locals.user = req.user || null;
+  next();
+});
+app.use((req, res) => {
+  res.status(404).render("error/404", { url: req.originalUrl });
+});
 
 
 const PORT = process.env.PORT || 3000;

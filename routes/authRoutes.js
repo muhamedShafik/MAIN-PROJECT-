@@ -20,6 +20,7 @@
 const express = require('express');
 const router = express.Router();
 const { postSendOtp, postVerifyOtp, resendOtp, refreshToken, logout } = require('../controllers/authController');
+const authMiddleware =require("../middleware/authcheck")
 
 
 router.post('/send-otp', postSendOtp);

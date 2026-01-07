@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
-  <title><%= title || "TomatoBox Admin – Payments" %></title>
+  <title>
+    <%= title || "TomatoBox Admin – Payments" %>
+  </title>
 
   <style>
     /* ---------------- GLOBAL RESET ---------------- */
@@ -145,13 +148,21 @@
       border: 1px solid #1f2937;
       border-radius: 10px;
       padding: 6px 0;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
       display: none;
       z-index: 50;
     }
 
     .tb-user-menu.tb-user-menu--open .tb-user-dropdown {
       display: block;
+    }
+
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      caret-color: transparent;
     }
 
     .tb-user-dropdown a,
@@ -192,7 +203,7 @@
       border-radius: 10px;
       padding: 16px;
       border: 1px solid #111827;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.6);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.6);
     }
 
     /* FILTER ROW */
@@ -266,6 +277,16 @@
       border-bottom: 1px solid #1f2937;
       font-size: 13px;
     }
+/* Date input text */
+.tb-input[type="date"] {
+  color: #e5e7eb;
+}
+
+/* Calendar icon */
+.tb-input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
 
     .tb-table th {
       background: #020617;
@@ -303,145 +324,199 @@
 </head>
 
 <body class="tb-body">
-<div class="tb-shell">
+  <div class="tb-shell">
 
-  <!-- SIDEBAR -->
-  <aside class="tb-sidebar">
-    <div class="tb-logo">TomatoBox</div>
-    <nav class="tb-nav">
-      <a href="/admin/dashboard" class="tb-nav-item">Dashboard</a>
-      <a href="/admin/orders" class="tb-nav-item">Orders</a>
-      <a href="/admin/daily-prices" class="tb-nav-item">Daily Prices</a>
-      <a href="/admin/users" class="tb-nav-item">Users</a>
-      <a href="/admin/payments" class="tb-nav-item tb-nav-item--active">Payments</a>
-    </nav>
-  </aside>
+    <!-- SIDEBAR -->
+    <aside class="tb-sidebar">
+      <div class="tb-logo" style="font-size: 22px;">TomatoBox</div>
+      <nav class="tb-nav">
+        <a href="/admin/dashboard" class="tb-nav-item">Dashboard</a>
+        <a href="/admin/orders" class="tb-nav-item">Orders</a>
+        <a href="/admin/daily-prices" class="tb-nav-item">Daily Prices</a>
+        <a href="/admin/users" class="tb-nav-item">Users</a>
+        <a href="/admin/payments" class="tb-nav-item tb-nav-item--active">Payments</a>
+      </nav>
+    </aside>
 
-  <!-- MAIN AREA -->
-  <main class="tb-main">
+    <!-- MAIN AREA -->
+    <main class="tb-main">
 
-    <!-- TOPBAR -->
-    <header class="tb-topbar">
-      <div class="tb-topbar-title">
-        <h1>Payments</h1>
-      </div>
+      <!-- TOPBAR -->
+      <header class="tb-topbar">
+        <div class="tb-topbar-title">
+          <h1>Payments</h1>
+        </div>
 
-      <div class="tb-topbar-user">
-        <div class="tb-user-menu">
-          <div class="tb-user-avatar">
-            <%= user?.name ? user.name[0].toUpperCase() : "A" %>
+        <div class="tb-topbar-user">
+          <div class="tb-user-menu">
+            <div class="tb-user-avatar">
+              <span>
+                <%= (user && user.name ? user.name[0] : 'A' ).toUpperCase() %>
+              </span>
+            </div>
+            <div class="tb-user-text">
+              <p class="tb-user-name">
+                <%= user && user.name ? user.name : 'Arun Kumar' %>
+              </p>
+              <p class="tb-user-role">
+                <%= user && user.role ? user.role : 'Admin' %>
+              </p>
+            </div>
+            <button class="tb-user-caret" type="button">▾</button>
+
+            <div class="tb-user-dropdown">
+
+              <a href="/admin/logout" style="color:#e5e7eb; display:block; padding:8px 14px;text-decoration: none;">
+                Logout
+              </a>
+
+            </div>
           </div>
+        </div>
+      </header>
 
-          <div class="tb-user-text">
-            <div class="tb-user-name"><%= user?.name || "Admin User" %></div>
-            <div class="tb-user-role"><%= user?.role || "Admin" %></div>
-          </div>
+      <!-- CONTENT -->
+      <div class="tb-content">
 
-          <button class="tb-user-caret">▾</button>
+        <!-- FILTERS -->
+        <section class="tb-section">
+          <section class="tb-section">
+            <h2>Filters</h2>
 
-          <div class="tb-user-dropdown">
-            <a href="/admin/profile">Profile</a>
-            <form action="/auth/logout" method="post">
-              <button type="submit">Logout</button>
+            <form method="GET" class="tb-card">
+              <div class="tb-filters-row">
+
+                <div class="tb-filter-group">
+                  <label class="tb-label">From</label>
+                  <input type="date" name="from" value="<%= from || '' %>" class="tb-input" />
+                </div>
+
+                <div class="tb-filter-group">
+                  <label class="tb-label">To</label>
+                  <input type="date" name="to" value="<%= to || '' %>" class="tb-input" />
+                </div>
+
+                <button class="tb-btn-primary">Search</button>
+
+                <a href="/admin/payments" class="tb-btn-secondary">
+                  Clear
+                </a>
+
+              </div>
             </form>
+          </section>
+
+      
+
+        <!-- TABLE -->
+        <section class="tb-section">
+          <h2>Payments List</h2>
+
+          <table class="tb-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Shop</th>
+                <th>Order ID</th>
+                <th class="tb-text-right">Amount (₹)</th>
+                <th>Payment Method</th>
+                <th>Collected By</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <% if (payments.length===0) { %>
+                <tr>
+                  <td colspan="7" style="text-align:center;color:#9ca3af">
+                    No payments found
+                  </td>
+                </tr>
+                <% } %>
+
+                  <% payments.forEach(p=> { %>
+                    <tr>
+                      <td>
+                        <%= p.date %>
+                      </td>
+                      <td>
+                        <%= p.shopName %>
+                      </td>
+                      <td>
+                        <%= p.orderId.toString().slice(-6).toUpperCase() %>
+                      </td>
+                      <td class="tb-text-right">₹<%= p.amount %>
+                      </td>
+                      <td>
+                        <span class="tb-badge-online">
+                          <%= p.method %>
+                        </span>
+                      </td>
+                      <td>
+                        <%= p.collectedBy || "-" %>
+                      </td>
+                      <td class="tb-note">
+                        <%= p.note || "-" %>
+                      </td>
+                    </tr>
+                    <% }) %>
+            </tbody>
+
+          </table>
+          <div class="tb-pagination"
+            style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:13px;color:#9ca3af">
+              Page <strong>
+                <%= page %>
+              </strong> of <strong>
+                <%= totalPages %>
+              </strong>
+            </div>
+
+            <div style="display:flex;gap:8px">
+
+              <% if (page> 1) { %>
+                <a class="tb-btn-secondary"
+                  href="?page=<%= page - 1 %><%= from ? '&from=' + from : '' %><%= to ? '&to=' + to : '' %>">
+                  Previous
+                </a>
+                <% } %>
+
+                  <% if (page < totalPages) { %>
+                    <a class="tb-btn-primary"
+                      href="?page=<%= page + 1 %><%= from ? '&from=' + from : '' %><%= to ? '&to=' + to : '' %>">
+                      Next
+                    </a>
+                    <% } %>
+
+            </div>
           </div>
-        </div>
+
+        </section>
+
+        <footer class="tb-footer">
+          © <%= new Date().getFullYear() %> TomatoBox Admin. All rights reserved.
+        </footer>
+
       </div>
-    </header>
+    </main>
 
-    <!-- CONTENT -->
-    <div class="tb-content">
+  </div>
 
-      <!-- FILTERS -->
-      <section class="tb-section">
-        <h2>Filters</h2>
+  <script>
+    const menu = document.querySelector(".tb-user-menu");
+    const caret = document.querySelector(".tb-user-caret");
 
-        <div class="tb-card">
-          <div class="tb-filters-row">
+    caret.addEventListener("click", (e) => {
+      e.stopPropagation();
+      menu.classList.toggle("tb-user-menu--open");
+    });
 
-            <div class="tb-filter-group" style="margin-right: 32px;">
-              <label class="tb-label">Date range</label>
-              <input type="text" class="tb-input" placeholder="Select range" />
-            </div>
-
-            <div class="tb-filter-group"style="margin-right: 32px;>
-              <label class="tb-label">Shop</label>
-              <select class="tb-select">
-                <option>All Shops</option>
-              </select>
-            </div>
-
-            <div class="tb-filter-group"style="margin-right: 32px;>
-              <label class="tb-label">Payment Method</label>
-              <select class="tb-select">
-                <option>All</option>
-                <option>Online</option>
-                <option>Cash</option>
-              </select>
-            </div>
-
-            <button class="tb-btn-primary">Search</button>
-            <button class="tb-btn-secondary">Clear</button>
-
-          </div>
-        </div>
-      </section>
-
-      <!-- TABLE -->
-      <section class="tb-section">
-        <h2>Payments List</h2>
-
-        <table class="tb-table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Shop</th>
-              <th>Order ID</th>
-              <th class="tb-text-right">Amount (₹)</th>
-              <th>Payment Method</th>
-              <th>Collected By</th>
-              <th>Note</th>
-            </tr>
-          </thead>
-
-          <tbody>
-          <% (payments || []).forEach(p => { %>
-            <tr>
-              <td><%= p.date %></td>
-              <td><%= p.shop %></td>
-              <td><%= p.orderId %></td>
-              <td class="tb-text-right"><%= p.amount %></td>
-              <td><span class="tb-badge-online"><%= p.method %></span></td>
-              <td><%= p.collectedBy %></td>
-              <td class="tb-note"><%= p.note %></td>
-            </tr>
-          <% }) %>
-          </tbody>
-        </table>
-      </section>
-
-      <footer class="tb-footer">
-        © <%= new Date().getFullYear() %> TomatoBox Admin. All rights reserved.
-      </footer>
-
-    </div>
-  </main>
-
-</div>
-
-<script>
-  const menu = document.querySelector(".tb-user-menu");
-  const caret = document.querySelector(".tb-user-caret");
-
-  caret.addEventListener("click", (e) => {
-    e.stopPropagation();
-    menu.classList.toggle("tb-user-menu--open");
-  });
-
-  document.addEventListener("click", () => {
-    menu.classList.remove("tb-user-menu--open");
-  });
-</script>
+    document.addEventListener("click", () => {
+      menu.classList.remove("tb-user-menu--open");
+    });
+  </script>
 
 </body>
+
 </html>

@@ -6,7 +6,12 @@ const userSchema = new mongoose.Schema({
   phone: { type: String, unique: true ,required: true},
   role: { type: String, enum: ['admin', 'salesman', 'shop'], required: true },
   location:{type:String},
-  balance :{type :Number,default:0}
+  balance :{type :Number,default:0},
+  blocked: {
+  type: Boolean,
+  default: false
+}
+
 
   
 }, { timestamps: true });
